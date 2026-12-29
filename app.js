@@ -106,7 +106,53 @@ function armarRuta(d) {
   let locales = {};
   try { locales = JSON.parse(localStorage.getItem(claveLocal())) || {}; } catch (x) {}
   visitas = { ...locales, ...(d.visitas || {}) };
-  ordenar(puntos[0]);
+  repartirEnDias(d.hasta);
+}
+
+// La quincena tiene 10 días hábiles: se arma un solo recorrido por la zona y se corta en 10 tramos parejos
+const FERIADOS = ['2027-03-25', '2027-03-26'];
+const iso = f => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+let dia = 1;
+function fechasHabiles(hasta) {
+  const lista = [];
+  if (!hasta) return lista;
+  for (const f = new Date(hasta + 'T12:00'); lista.length < 10; f.setDate(f.getDate() - 1))
+    if (f.getDay() % 6 && !FERIADOS.includes(iso(f))) lista.unshift(new Date(f));
+  return lista;
+}
+function recorrido(lista) {
+  if (lista.length < 3) return [...lista];
+  const resto = [...lista].sort((a, b) => a.lon - b.lon || a.lat - b.lat), r = [resto.shift()];
+  while (resto.length) {
+    let i = 0;
+    for (let k = 1; k < resto.length; k++) if (distancia(r.at(-1), resto[k]) < distancia(r.at(-1), resto[i])) i = k;
+    r.push(resto.splice(i, 1)[0]);
+  }
+  // Mejora 2-opt: deshace cruces del recorrido
+  for (let mejora = true, vuelta = 0; mejora && vuelta < 30; vuelta++) {
+    mejora = false;
+    for (let i = 0; i < r.length - 2; i++)
+      for (let k = i + 2; k < r.length; k++) {
+        const fin = r[k + 1];
+        const antes = distancia(r[i], r[i + 1]) + (fin ? distancia(r[k], fin) : 0);
+        const despues = distancia(r[i], r[k]) + (fin ? distancia(r[i + 1], fin) : 0);
+        if (despues < antes - 1) { r.splice(i + 1, k - i, ...r.slice(i + 1, k + 1).reverse()); mejora = true; }
+      }
+  }
+  return r;
+}
+function repartirEnDias(hasta) {
+  puntos = recorrido(puntos);
+  puntos.forEach((p, i) => p.dia = Math.floor(i * 10 / puntos.length) + 1);
+  const fechas = fechasHabiles(hasta), hoy = iso(new Date());
+  dia = Math.max(fechas.findIndex(f => iso(f) === hoy), 0) + 1;
+  $('dia').innerHTML = Array.from({ length: 10 }, (_, i) => {
+    const del = puntos.filter(p => p.dia === i + 1);
+    const f = fechas[i] ? ' · ' + fechas[i].toLocaleDateString('es-PY', { weekday: 'short', day: 'numeric', month: 'numeric' }) : '';
+    return `<option value="${i + 1}">Día ${i + 1}${f} · ${del.filter(p => p.lib).length} colegios, ${del.filter(p => !p.lib).length} Auto Care</option>`;
+  }).join('') + '<option value="0">Toda la quincena</option>';
+  $('dia').value = dia;
+  pintar();
 }
 
 // Recorrido por vecino más cercano desde el punto de partida
@@ -124,7 +170,7 @@ function ordenar(desde) {
 }
 
 function pintar() {
-  const lista = deLinea();
+  const lista = deLinea().filter(p => !dia || p.dia === dia);
   const hechos = lista.filter(p => visitas[p.id]?.visitado).length;
   $('guia').textContent = GUIA[linea];
   $('nA').textContent = lista.length;
@@ -185,6 +231,7 @@ $('cards').onclick = async e => {
 };
 function avisar(t) { $('aviso').textContent = t; $('aviso').hidden = !t; }
 $('filtro').oninput = pintar;
+$('dia').onchange = () => { dia = Number($('dia').value); pintar(); };
 $('cerca').onclick = () => navigator.geolocation.getCurrentPosition(p => {
   origen = { lat: p.coords.latitude, lon: p.coords.longitude };
   ordenar(origen);
