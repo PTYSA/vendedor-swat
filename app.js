@@ -82,7 +82,13 @@ function mostrar(d) {
 
 // Puntos a visitar: talleres de la zona y, por cada cliente, su colegio más cercano (hasta 200 m)
 const idDe = (tipo, p) => `${tipo}|${p.nombre}|${Number(p.lat).toFixed(5)},${Number(p.lon).toFixed(5)}`;
-let puntos = [], visitas = {}, origen = null;
+let puntos = [], visitas = {}, origen = null, linea = 'lib';
+const esColegio = p => p.tipo === 'Colegio';
+const deLinea = () => puntos.filter(p => esColegio(p) === (linea === 'lib'));
+const GUIA = {
+  lib: 'Buscá prospectos de librería alrededor de cada colegio.',
+  auto: 'Visitá los locales del listado de Auto Care.'
+};
 const claveLocal = () => 'visitas_' + datos.nombre;
 
 function armarRuta(d) {
@@ -114,18 +120,21 @@ function ordenar(desde) {
 }
 
 function pintar() {
-  const hechos = puntos.filter(p => visitas[p.id]?.visitado).length;
-  $('nA').textContent = puntos.length;
+  const lista = deLinea();
+  const hechos = lista.filter(p => visitas[p.id]?.visitado).length;
+  $('guia').textContent = GUIA[linea];
+  $('nA').textContent = lista.length;
   $('nV').textContent = hechos;
-  $('nP').textContent = puntos.length - hechos;
-  $('nC').textContent = (puntos.length ? Math.round(hechos * 100 / puntos.length) : 0) + '%';
+  $('nP').textContent = lista.length - hechos;
+  $('nC').textContent = (lista.length ? Math.round(hechos * 100 / lista.length) : 0) + '%';
   const q = $('filtro').value.trim().toLowerCase();
-  $('cards').innerHTML = puntos.map((p, i) => [p, i])
+  $('cards').innerHTML = lista.map((p, n) => [p, n])
     .filter(([p]) => !q || `${p.nombre} ${p.sub} ${p.direccion || ''}`.toLowerCase().includes(q))
-    .map(([p, i]) => {
+    .map(([p, n]) => {
+      const i = puntos.indexOf(p);
       const v = visitas[p.id] || {};
-      return `<div class="card${v.visitado ? ' ok' : ''}" style="margin-bottom:10px"><h3>${i + 1}. ${esc(p.nombre)}</h3>` +
-        `<small>${esc(p.tipo)} · ${esc(p.sub)}</small><small>${esc(p.direccion || '')} ${esc(p.telefono || '')}</small>` +
+      return `<div class="card${v.visitado ? ' ok' : ''}" style="margin-bottom:10px"><h3>${n + 1}. ${esColegio(p) ? 'Alrededor de ' : ''}${esc(p.nombre)}</h3>` +
+        `<small>${esColegio(p) ? 'Zona de colegio' : esc(p.tipo)} · ${esc(p.sub)}</small><small>${esc(p.direccion || '')} ${esc(p.telefono || '')}</small>` +
         (origen ? `<span class="tag">A ${Math.round(distancia(origen, p))} m de vos</span>` : '') +
         (v.alta ? '<span class="tag">Alta</span>' : '') +
         referencia(p) +
@@ -140,7 +149,7 @@ const buscarEnMapa = (p, q) => `<a target="_blank" rel="noopener" href="https://
 function referencia(p) {
   const ya = cercanos(p, datos.clientes, 200).slice(0, 5);
   const lista = ya.length ? ya.map(x => `${esc(x.p.nombre)} (${Math.round(x.m)} m)`).join(', ') : 'ninguno a menos de 200 m';
-  return (p.tipo === 'Colegio' ? `<div class="buscar">Buscá clientes nuevos cerca: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>` : '') +
+  return (p.tipo === 'Colegio' ? `<div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>` : '') +
     `<div class="sug">Ya son clientes, visita opcional: ${lista}</div>`;
 }
 
@@ -171,7 +180,10 @@ $('cerca').onclick = () => navigator.geolocation.getCurrentPosition(p => {
 }, () => alert('No se pudo obtener tu ubicación.'));
 document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-vista]').forEach(x => x.classList.toggle('on', x === b));
-  ['ruta', 'vmapa'].forEach(id => $(id).hidden = id !== b.dataset.vista);
+  const enMapa = b.dataset.vista === 'vmapa';
+  $('ruta').hidden = enMapa;
+  $('vmapa').hidden = !enMapa;
+  if (!enMapa) { linea = b.dataset.vista; pintar(); $('ruta').scrollTop = 0; }
   if (b.dataset.vista === 'vmapa' && mapa) {
     mapa.invalidateSize();
     const t = datos.clientes.length ? datos.clientes : datos.talleres;

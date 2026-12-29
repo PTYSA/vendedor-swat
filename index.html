@@ -41,6 +41,7 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
 .sug{margin-top:8px;padding:8px;border-radius:8px;background:#eef6ef}
 .buscar{margin-top:8px;padding:8px;border-radius:8px;background:#e6ecf8;font-weight:bold}
 .buscar a{color:var(--azul)}
+#guia{color:#555;margin-top:0}
 .acc{display:flex;gap:6px;margin-top:10px}
 .acc>*{flex:1;text-align:center;padding:8px 4px;border-radius:8px;text-decoration:none;border:1px solid var(--azul);color:var(--azul)}
 .acc .on{background:#1a7f37;border-color:#1a7f37;color:#fff}
@@ -68,12 +69,13 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
     <div><b>Ruta comercial</b><span id="titulo"></span></div>
     <button id="salir">Salir</button>
   </header>
-  <nav><button data-vista="ruta" class="on">Mi ruta</button><button data-vista="vmapa">Mapa</button></nav>
+  <nav><button data-vista="lib" class="on">Librería</button><button data-vista="auto">Auto Care</button><button data-vista="vmapa">Mapa</button></nav>
   <div id="aviso" hidden></div>
   <section id="ruta">
+    <p id="guia"></p>
     <button id="cerca" class="pri">Usar mi ubicación (ordenar por cercanía)</button>
     <div class="cifras"><span><b id="nA">0</b>Asignados</span><span><b id="nV">0</b>Visitados</span><span><b id="nP">0</b>Pendientes</span><span><b id="nC">0%</b>Cobertura</span></div>
-    <input id="filtro" placeholder="Buscar punto o barrio" style="display:block;width:100%">
+    <input id="filtro" placeholder="Buscar por nombre o barrio" style="display:block;width:100%">
     <div id="cards"></div>
   </section>
   <section id="vmapa" hidden>
@@ -91,6 +93,6 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
