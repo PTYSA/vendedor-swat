@@ -52,9 +52,9 @@ function fichaCliente(c) {
 }
 
 function mostrar(d) {
-  // Librerías a menos de 500 m de un cliente de la zona
+  // Librerías de OpenStreetMap cercanas a la zona (se muestran bajo cada colegio y en el mapa)
   d.librerias = (window.LIBRERIAS || []).map(([lat, lon, nombre, categoria]) => ({ lat, lon, nombre, categoria }))
-    .filter(p => (d.clientes || []).some(c => Math.hypot((c.lat - p.lat) * 111000, (c.lon - p.lon) * 100500) <= 500));
+    .filter(p => (d.clientes || []).some(c => Math.hypot((c.lat - p.lat) * 111000, (c.lon - p.lon) * 100500) <= 700));
   datos = d;
   $('login').hidden = true; $('app').hidden = false; $('err').textContent = '';
   const fecha = f => f.split('-').reverse().join('/');
@@ -90,7 +90,7 @@ let puntos = [], visitas = {}, origen = null, linea = 'lib';
 const esColegio = p => p.tipo === 'Colegio';
 const deLinea = () => puntos.filter(p => !!p.lib === (linea === 'lib'));
 const GUIA = {
-  lib: 'Visitá las librerías de la zona y buscá más alrededor de cada colegio.',
+  lib: 'Buscá prospectos de librería alrededor de cada colegio.',
   auto: 'Visitá los locales del listado de Auto Care.'
 };
 const claveLocal = () => 'visitas_' + datos.nombre;
@@ -102,8 +102,7 @@ function armarRuta(d) {
     const c = cercanos(p, d.clientes, Infinity)[0];
     return { ...p, id: idDe(tipo, p), tipo, sub, cliente: c };
   };
-  puntos = [...d.librerias.map(p => ({ ...conCliente(p, p.categoria, 'OpenStreetMap'), lib: true })),
-            ...[...colegios].map(p => ({ ...conCliente(p, 'Colegio', p.distrito), lib: true })),
+  puntos = [...[...colegios].map(p => ({ ...conCliente(p, 'Colegio', p.distrito), lib: true })),
             ...d.talleres.map(p => conCliente(p, p.categoria || 'Taller', p.ciudad))];
   let locales = {};
   try { locales = JSON.parse(localStorage.getItem(claveLocal())) || {}; } catch (x) {}
@@ -153,7 +152,11 @@ function pintar() {
 const RUBROS = ['Librería', 'Despensa', 'Bazar'];
 const buscarEnMapa = (p, q) => `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(q)}/@${Number(p.lat)},${Number(p.lon)},17z">${q}</a>`;
 function referencia(p) {
-  return esColegio(p) ? `<div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>` : '';
+  if (!esColegio(p)) return '';
+  const libs = cercanos(p, datos.librerias, 500);
+  return '<div class="sug"><b>Librerías cerca</b>' +
+    (libs.length ? libs.map(x => `<br>${esc(x.p.nombre)} (${Math.round(x.m)} m) · ${comoLlegar(x.p)}`).join('') : '<br>Sin librerías registradas a menos de 500 m') +
+    `</div><div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>`;
 }
 
 // Lista desplegable de los clientes activos de la zona
