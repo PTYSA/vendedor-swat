@@ -1,4 +1,4 @@
-# Vendedor sombra
+# Ruta comercial
 
 Mapa por zona: clientes activos de Paraguay Trading, colegios y talleres cercanos.
 **Este repositorio no contiene datos de clientes. No subir planillas acá.**

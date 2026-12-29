@@ -1,4 +1,4 @@
-// Backend de la app "Vendedor sombra". Se pega en la hoja de Google privada
+// Backend de la app "Ruta comercial". Se pega en la hoja de Google privada
 // (Extensiones > Apps Script). Los datos nunca van al repositorio.
 const HORAS_SESION = 6;
 const MAX_INTENTOS = 5;          // luego se bloquea 15 minutos
