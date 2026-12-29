@@ -128,7 +128,7 @@ function pintar() {
         `<small>${esc(p.tipo)} · ${esc(p.sub)}</small><small>${esc(p.direccion || '')} ${esc(p.telefono || '')}</small>` +
         (origen ? `<span class="tag">A ${Math.round(distancia(origen, p))} m de vos</span>` : '') +
         (v.alta ? '<span class="tag">Alta</span>' : '') +
-        (p.cliente ? `<div class="sug">Ruta sugerida: pasar al visitar a <b>${esc(p.cliente.p.nombre)}</b> (a ${Math.round(p.cliente.m)} m de este punto)</div>` : '') +
+        (p.cliente ? `<div class="sug">Ya es cliente, visita opcional: <b>${esc(p.cliente.p.nombre)}</b> (a ${Math.round(p.cliente.m)} m)</div>` : '') +
         `<div class="acc"><button data-i="${i}" data-campo="visitado" class="${v.visitado ? 'on' : ''}">${v.visitado ? 'Visitado ✓' : 'Marcar visitado'}</button>` +
         `<button data-i="${i}" data-campo="alta" class="${v.alta ? 'on' : ''}">${v.alta ? 'Alta ✓' : 'Alta'}</button>${comoLlegar(p)}</div></div>`;
     }).join('') || '<p>No hay puntos para mostrar.</p>';
