@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vendedor sombra · Paraguay Trading</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px Calibri,Arial,sans-serif;color:#111}
+[hidden]{display:none!important}
+#login{max-width:320px;margin:15vh auto;padding:20px}
+input,select,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}
+#login input,#login button{width:100%;margin-top:10px}
+button.pri{background:#111;color:#fff;border-color:#111}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{padding:8px 10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header b{flex:1 1 100%}
+header label{display:flex;align-items:center;gap:4px}
+header select,header button{padding:5px 8px}
+.p{width:12px;height:12px;border-radius:50%;display:inline-block}
+#map{flex:1;min-height:0}
+#aviso{padding:10px;background:#fff6d6}
+.leaflet-popup-content ul{padding-left:18px;margin:6px 0;max-height:130px;overflow:auto}
+</style>
+</head>
+<body>
+<form id="login">
+  <h2>Vendedor sombra</h2>
+  <input id="u" placeholder="Usuario" autocomplete="username" required>
+  <input id="c" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+  <button class="pri">Ingresar</button>
+  <p id="err"></p>
+</form>
+<div id="app" hidden>
+  <header>
+    <b id="titulo"></b>
+    <label><input type="checkbox" data-capa="clientes" checked><span class="p" style="background:#1a7f37"></span>Clientes</label>
+    <label><input type="checkbox" data-capa="colegios" checked><span class="p" style="background:#1f6feb"></span>Colegios</label>
+    <label><input type="checkbox" data-capa="talleres" checked><span class="p" style="background:#d9480f"></span>Talleres y demás</label>
+    <label>Radio <select id="radio"><option value="300">300 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option></select></label>
+    <input id="buscar" list="lista" placeholder="Buscar cliente" style="flex:1;min-width:140px;padding:5px 8px">
+    <datalist id="lista"></datalist>
+    <button id="yo">Mi ubicación</button>
+    <button id="salir">Salir</button>
+  </header>
+  <div id="aviso" hidden></div>
+  <div id="map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
