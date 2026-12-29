@@ -39,12 +39,10 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
 .card small{color:#555;display:block}
 .tag{display:inline-block;font-size:12px;border-radius:12px;padding:2px 8px;margin:6px 4px 0 0;background:#e6ecf8;color:var(--azul)}
 .sug a{color:var(--azul)}
-#activos{background:#fff;border-radius:12px;border-left:5px solid #1a7f37;padding:0 12px}
-#activos summary{padding:12px 0;font-weight:bold;color:var(--azul);cursor:pointer}
-#activos div{max-height:50vh;overflow:auto}
-#activos p{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:8px 0;border-top:1px solid #e3e6ee}
-#activos small{display:block;color:#555}
-#activos a{color:var(--azul);white-space:nowrap}
+.cli{margin-top:8px;padding:8px;border-radius:8px;background:#eef6ef}
+.cli summary{font-weight:bold;color:var(--azul);cursor:pointer}
+.cli p{margin:6px 0 0}
+.cli a{color:var(--azul)}
 .sug{margin-top:8px;padding:8px;border-radius:8px;background:#fff5e6;line-height:1.7}
 .buscar{margin-top:8px;padding:8px;border-radius:8px;background:#e6ecf8;font-weight:bold}
 .buscar a{color:var(--azul)}
@@ -82,7 +80,6 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
     <p id="guia"></p>
     <button id="cerca" class="pri">Usar mi ubicación (ordenar por cercanía)</button>
     <div class="cifras"><span><b id="nA">0</b>Asignados</span><span><b id="nV">0</b>Visitados</span><span><b id="nP">0</b>Pendientes</span><span><b id="nC">0%</b>Cobertura</span></div>
-    <details id="activos"><summary>Clientes PYTSA</summary><div></div></details>
     <input id="filtro" placeholder="Buscar por nombre o barrio" style="display:block;width:100%">
     <div id="cards"></div>
   </section>
@@ -103,6 +100,6 @@ nav button.on{color:var(--azul);border-color:var(--rojo)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="config.js"></script>
 <script src="librerias.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

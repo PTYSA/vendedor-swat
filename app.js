@@ -96,7 +96,6 @@ const GUIA = {
 const claveLocal = () => 'visitas_' + datos.nombre;
 
 function armarRuta(d) {
-  listarClientes(d.clientes);
   const colegios = new Set(d.clientes.map(c => cercanos(c, d.colegios, 200)[0]?.p).filter(Boolean));
   const conCliente = (p, tipo, sub) => {
     const c = cercanos(p, d.clientes, Infinity)[0];
@@ -151,20 +150,18 @@ function pintar() {
 // Junto a un colegio se buscan comercios nuevos
 const RUBROS = ['Librería', 'Despensa', 'Bazar'];
 const buscarEnMapa = (p, q) => `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(q)}/@${Number(p.lat)},${Number(p.lon)},17z">${q}</a>`;
+// Clientes activos a menos de 200 m, en una lista desplegable
+function clientesCerca(p) {
+  const cerca = cercanos(p, datos.clientes, 200);
+  return `<details class="cli"><summary>Clientes PYTSA (${cerca.length})</summary>` +
+    (cerca.map(x => `<p>${esc(x.p.nombre)} (${Math.round(x.m)} m) · ${comoLlegar(x.p)}</p>`).join('') || '<p>Ninguno a menos de 200 m</p>') + '</details>';
+}
 function referencia(p) {
-  if (!esColegio(p)) return '';
+  if (!esColegio(p)) return clientesCerca(p);
   const libs = cercanos(p, datos.librerias, 500);
-  return '<div class="sug"><b>Librerías cerca</b>' +
+  return clientesCerca(p) + '<div class="sug"><b>Librerías cerca</b>' +
     (libs.length ? libs.map(x => `<br>${esc(x.p.nombre)} (${Math.round(x.m)} m) · ${comoLlegar(x.p)}`).join('') : '<br>Sin librerías registradas a menos de 500 m') +
     `</div><div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>`;
-}
-
-// Lista desplegable de los clientes activos de la zona
-function listarClientes(clientes) {
-  const orden = [...clientes].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  $('activos').querySelector('summary').textContent = `Clientes PYTSA (${orden.length})`;
-  $('activos').querySelector('div').innerHTML = orden.map(c =>
-    `<p><span>${esc(c.nombre)}<small>${esc(c.direccion || '')} ${esc(c.ciudad || '')}</small></span>${comoLlegar(c)}</p>`).join('');
 }
 
 $('cards').onclick = async e => {
