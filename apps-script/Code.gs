@@ -9,6 +9,7 @@ function doPost(e) {
     const p = JSON.parse(e.postData.contents);
     if (p.accion === 'login') return json(login(p.usuario, p.clave));
     if (p.accion === 'zona') return json(zona(p.token));
+    if (p.accion === 'marcar') return json(marcar(p));
     return json({ error: 'Acción no válida' });
   } catch (err) {
     console.error(err);
@@ -76,7 +77,46 @@ function zona(token) {
   const clientes = tabla('Clientes').filter(c => norm(c.zona) === z.zona);
   const talleres = tabla('Talleres').filter(c => norm(c.zona) === z.zona);
   const colegios = tabla('Colegios').filter(s => clientes.some(c => metros(c, s) <= RADIO_MAX_M));
-  return { nombre: u.nombre, zona: z.zona, hasta: z.hasta || null, clientes: clientes, talleres: talleres, colegios: colegios };
+  return { nombre: u.nombre, zona: z.zona, hasta: z.hasta || null, clientes: clientes, talleres: talleres, colegios: colegios, visitas: visitasDe(u) };
+}
+
+// La pestaña Visitas se crea sola: una fila por vendedor y punto.
+function hojaVisitas() {
+  const libro = SpreadsheetApp.getActive();
+  let s = libro.getSheetByName('Visitas');
+  if (!s) {
+    s = libro.insertSheet('Visitas');
+    s.appendRow(['usuario', 'punto', 'visitado', 'alta', 'fecha']);
+  }
+  return s;
+}
+
+function visitasDe(u) {
+  hojaVisitas();
+  const o = {};
+  tabla('Visitas').filter(v => norm(v.usuario) === norm(u.usuario))
+    .forEach(v => o[v.punto] = { visitado: v.visitado === 'SI', alta: v.alta === 'SI' });
+  return o;
+}
+
+function marcar(p) {
+  const usuario = p.token && CacheService.getScriptCache().get('t_' + p.token);
+  const u = usuario && buscarUsuario(usuario);
+  if (!u) return { error: 'sesion' };
+  const id = String(p.id || '').slice(0, 250);
+  if (!/^[^=+\-@]/.test(id)) return { error: 'Punto no válido' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const s = hojaVisitas();
+    const v = s.getDataRange().getValues();
+    let i = v.findIndex((f, n) => n > 0 && norm(f[0]) === norm(u.usuario) && f[1] === id);
+    if (i < 0) i = v.length;
+    s.getRange(i + 1, 1, 1, 5).setValues([[u.usuario, id, p.visitado === true ? 'SI' : 'NO', p.alta === true ? 'SI' : 'NO', new Date()]]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
 }
 
 // Ejecutar una vez desde el editor: completa las claves vacías en la pestaña Usuarios.

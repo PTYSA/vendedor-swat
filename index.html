@@ -7,26 +7,53 @@
 <title>Vendedor sombra · Paraguay Trading</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
+:root{--rojo:#EB1C24;--azul:#2F55A6;--fondo:#f4f6fa}
 *{box-sizing:border-box}
-body{margin:0;font:15px Calibri,Arial,sans-serif;color:#111}
+body{margin:0;font:15px Calibri,Arial,sans-serif;color:#111;background:var(--fondo)}
 [hidden]{display:none!important}
-#login{max-width:320px;margin:15vh auto;padding:20px}
+#login{max-width:340px;margin:10vh auto;padding:24px;background:#fff;border-radius:16px;border-top:6px solid var(--rojo)}
+.logo{background:#fff;border-radius:8px;padding:4px 8px;height:48px}
+#login .logo{display:block;margin:0 auto;height:64px;padding:0}
+#login h2{text-align:center;color:var(--azul)}
 input,select,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}
 #login input,#login button{width:100%;margin-top:10px}
-button.pri{background:#111;color:#fff;border-color:#111}
+button.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
-header{padding:8px 10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-header b{flex:1 1 100%}
-header label{display:flex;align-items:center;gap:4px}
-header select,header button{padding:5px 8px}
+.cab{background:linear-gradient(120deg,var(--azul),#223f7d);color:#fff;padding:10px 12px;border-bottom:5px solid var(--rojo);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.cab div{flex:1;min-width:150px;line-height:1.3}
+.cab b{display:block;font-size:17px}
+.cab button{padding:4px 12px;border-radius:20px;background:transparent;color:#fff;border-color:#fff}
+nav{display:flex;background:#fff}
+nav button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;font-weight:bold;color:#555}
+nav button.on{color:var(--azul);border-color:var(--rojo)}
+#aviso{padding:10px;background:#fff6d6}
+#ruta{flex:1;overflow:auto;padding:10px}
+#ruta>*{max-width:640px;margin:0 auto 10px}
+#ruta>button{display:block;width:100%}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cifras span{background:#fff;border-radius:10px;padding:8px 2px;text-align:center;font-size:13px;color:#555}
+.cifras b{display:block;font-size:22px;color:var(--azul)}
+.card{background:#fff;border-radius:12px;padding:12px;border-left:5px solid var(--azul)}
+.card.ok{border-left-color:#1a7f37;background:#f0f8f1}
+.card h3{margin:0 0 2px;font-size:16px}
+.card small{color:#555;display:block}
+.tag{display:inline-block;font-size:12px;border-radius:12px;padding:2px 8px;margin:6px 4px 0 0;background:#e6ecf8;color:var(--azul)}
+.sug{margin-top:8px;padding:8px;border-radius:8px;background:#fdecec}
+.acc{display:flex;gap:6px;margin-top:10px}
+.acc>*{flex:1;text-align:center;padding:8px 4px;border-radius:8px;text-decoration:none;border:1px solid var(--azul);color:var(--azul)}
+.acc .on{background:#1a7f37;border-color:#1a7f37;color:#fff}
+#vmapa{flex:1;min-height:0;display:flex;flex-direction:column}
+.filtros{padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff}
+.filtros label{display:flex;align-items:center;gap:4px}
+.filtros select,.filtros button{padding:5px 8px}
 .p{width:12px;height:12px;border-radius:50%;display:inline-block}
 #map{flex:1;min-height:0}
-#aviso{padding:10px;background:#fff6d6}
 .leaflet-popup-content ul{padding-left:18px;margin:6px 0;max-height:130px;overflow:auto}
 </style>
 </head>
 <body>
 <form id="login">
+  <img class="logo" src="logo.png" alt="Paraguay Trading S.A.">
   <h2>Vendedor sombra</h2>
   <input id="u" placeholder="Usuario" autocomplete="username" required>
   <input id="c" type="password" placeholder="Contraseña" autocomplete="current-password" required>
@@ -34,19 +61,31 @@ header select,header button{padding:5px 8px}
   <p id="err"></p>
 </form>
 <div id="app" hidden>
-  <header>
-    <b id="titulo"></b>
+  <header class="cab">
+    <img class="logo" src="logo.png" alt="Paraguay Trading S.A.">
+    <div><b>Ruta vendedor sombra</b><span id="titulo"></span></div>
+    <button id="salir">Salir</button>
+  </header>
+  <nav><button data-vista="ruta" class="on">Mi ruta</button><button data-vista="vmapa">Mapa</button></nav>
+  <div id="aviso" hidden></div>
+  <section id="ruta">
+    <button id="cerca" class="pri">Usar mi ubicación (ordenar por cercanía)</button>
+    <div class="cifras"><span><b id="nA">0</b>Asignados</span><span><b id="nV">0</b>Visitados</span><span><b id="nP">0</b>Pendientes</span><span><b id="nC">0%</b>Cobertura</span></div>
+    <input id="filtro" placeholder="Buscar punto o barrio" style="display:block;width:100%">
+    <div id="cards"></div>
+  </section>
+  <section id="vmapa" hidden>
+  <div class="filtros">
     <label><input type="checkbox" data-capa="clientes" checked><span class="p" style="background:#1a7f37"></span>Clientes</label>
-    <label><input type="checkbox" data-capa="colegios" checked><span class="p" style="background:#1f6feb"></span>Colegios</label>
-    <label><input type="checkbox" data-capa="talleres" checked><span class="p" style="background:#d9480f"></span>Talleres y demás</label>
+    <label><input type="checkbox" data-capa="colegios" checked><span class="p" style="background:#2F55A6"></span>Colegios</label>
+    <label><input type="checkbox" data-capa="talleres" checked><span class="p" style="background:#EB1C24"></span>Talleres y demás</label>
     <label>Radio <select id="radio"><option value="300">300 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option></select></label>
     <input id="buscar" list="lista" placeholder="Buscar cliente" style="flex:1;min-width:140px;padding:5px 8px">
     <datalist id="lista"></datalist>
     <button id="yo">Mi ubicación</button>
-    <button id="salir">Salir</button>
-  </header>
-  <div id="aviso" hidden></div>
+  </div>
   <div id="map"></div>
+  </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="config.js"></script>
