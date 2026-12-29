@@ -52,6 +52,9 @@ function fichaCliente(c) {
 }
 
 function mostrar(d) {
+  // Librerías a menos de 500 m de un cliente de la zona
+  d.librerias = (window.LIBRERIAS || []).map(([lat, lon, nombre, categoria]) => ({ lat, lon, nombre, categoria }))
+    .filter(p => (d.clientes || []).some(c => Math.hypot((c.lat - p.lat) * 111000, (c.lon - p.lon) * 100500) <= 500));
   datos = d;
   $('login').hidden = true; $('app').hidden = false; $('err').textContent = '';
   const fecha = f => f.split('-').reverse().join('/');
@@ -72,6 +75,7 @@ function mostrar(d) {
     talleres: L.layerGroup(d.talleres.map(p => punto(p, '#EB1C24', simple(p, p.categoria)))),
     clientes: L.layerGroup(d.clientes.map((c, i) => marcas[i] = punto(c, '#1a7f37', () => fichaCliente(c))))
   };
+  capas.librerias = L.layerGroup(d.librerias.map(p => punto(p, '#f59e0b', simple(p, p.categoria))));
   Object.values(capas).forEach(g => g.addTo(mapa));
   const todos = d.clientes.length ? d.clientes : d.talleres;
   if (todos.length) mapa.fitBounds(todos.map(p => [p.lat, p.lon]), { padding: [20, 20] });
@@ -84,9 +88,9 @@ function mostrar(d) {
 const idDe = (tipo, p) => `${tipo}|${p.nombre}|${Number(p.lat).toFixed(5)},${Number(p.lon).toFixed(5)}`;
 let puntos = [], visitas = {}, origen = null, linea = 'lib';
 const esColegio = p => p.tipo === 'Colegio';
-const deLinea = () => puntos.filter(p => esColegio(p) === (linea === 'lib'));
+const deLinea = () => puntos.filter(p => !!p.lib === (linea === 'lib'));
 const GUIA = {
-  lib: 'Buscá prospectos de librería alrededor de cada colegio.',
+  lib: 'Visitá las librerías de la zona y buscá más alrededor de cada colegio.',
   auto: 'Visitá los locales del listado de Auto Care.'
 };
 const claveLocal = () => 'visitas_' + datos.nombre;
@@ -97,7 +101,8 @@ function armarRuta(d) {
     const c = cercanos(p, d.clientes, Infinity)[0];
     return { ...p, id: idDe(tipo, p), tipo, sub, cliente: c };
   };
-  puntos = [...[...colegios].map(p => conCliente(p, 'Colegio', p.distrito)),
+  puntos = [...d.librerias.map(p => ({ ...conCliente(p, p.categoria, 'OpenStreetMap'), lib: true })),
+            ...[...colegios].map(p => ({ ...conCliente(p, 'Colegio', p.distrito), lib: true })),
             ...d.talleres.map(p => conCliente(p, p.categoria || 'Taller', p.ciudad))];
   let locales = {};
   try { locales = JSON.parse(localStorage.getItem(claveLocal())) || {}; } catch (x) {}
@@ -149,7 +154,7 @@ const buscarEnMapa = (p, q) => `<a target="_blank" rel="noopener" href="https://
 function referencia(p) {
   const ya = cercanos(p, datos.clientes, 200).slice(0, 5);
   const lista = ya.length ? ya.map(x => `${esc(x.p.nombre)} (${Math.round(x.m)} m)`).join(', ') : 'ninguno a menos de 200 m';
-  return (p.tipo === 'Colegio' ? `<div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>` : '') +
+  return (esColegio(p) ? `<div class="buscar">Buscar prospectos: ${RUBROS.map(q => buscarEnMapa(p, q)).join(' · ')}</div>` : '') +
     `<div class="sug">Ya son clientes, visita opcional: ${lista}</div>`;
 }
 
